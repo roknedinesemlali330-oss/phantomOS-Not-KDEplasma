@@ -1,0 +1,35 @@
+name: Build Phantom ISO
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
+    steps:
+      - name: Install build tools
+        run: pacman -Syu --noconfirm archiso git python python-pillow ttf-dejavu
+
+      - uses: actions/checkout@v4
+
+      - name: Check files
+        run: |
+          ls -la
+          test -f build.sh || { echo "build.sh is missing from the repository root"; exit 1; }
+
+      - name: Prepare the profile
+        run: |
+          cp -r /usr/share/archiso/configs/releng profile
+          bash build.sh
+
+      - name: Build the ISO
+        run: mkarchiso -v -w /tmp/work -o out profile
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phantom-iso
+          path: out/*.iso
+          retention-days: 7
